@@ -17,3 +17,24 @@ jobs:
           name: NeonRun-WatchBridge
           path: NeonRun.ipa
           if-no-files-found: error
+  publish-west:
+    if: github.event_name == 'push' && github.event.head_commit.message == 'Release Wild West 1.1.0'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: NeonRun-WatchBridge
+      - name: Publish and verify Wild West
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          unzip -tq NeonRun.ipa
+          gh release create v1.1.0 NeonRun.ipa --target "$GITHUB_SHA" --title "Wild West 1.1.0" --notes "Дикий Запад — ковбой, бандиты на крышах, салун и шестизарядный револьвер. Коснись цели для выстрела. Скачай NeonRun.ipa, подпиши и установи через WatchBridge. На часах игра называется Wild West. Требуются watchOS 10 и iOS 17 или новее. На физических часах не проверено."
+          gh release view v1.1.0 --json url,assets,isDraft --jq '[.url,.isDraft,.assets[].url]'
+          gh release download v1.1.0 -p NeonRun.ipa -D check
+          cmp NeonRun.ipa check/NeonRun.ipa

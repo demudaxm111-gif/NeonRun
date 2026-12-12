@@ -5,13 +5,13 @@
 #include <math.h>
 
 enum { TITLE, PLAY, PAUSE, LOST };
-enum { DRONE, WALKER, TANK, BOSS, BARREL, MED, AMMO, SHIELD, WAVE, NOVA };
+enum { SCOUT, WALKER, TANK, BOSS, BARREL, MED, AMMO, SHIELD, WAVE, NOVA };
 typedef struct { int kind,hp; float x,y; int age,flash; } Unit;
 static Unit units[40];
 static int state,best,score,hp,ammo,gun,guard,streak,timeStep,road;
 static int aimX,aimY,shot,hurt,refill,power,spawn,drop,boss,level;
 static uint32_t pixels[224][184];
-static const char *names[]={"PULSE","WAVE","NOVA"};
+static const char *names[]={"SIX","RIFLE","BOOM"};
 static void add(int k,int x,int y){
     for(int i=0;i<40;i++) if(!units[i].hp){
         units[i]=(Unit){k,k==BOSS?12:k==TANK?3:k==WALKER?2:1,x,y,0,0};
@@ -20,10 +20,10 @@ static void add(int k,int x,int y){
 }
 static void reset(void){
     memset(units,0,sizeof units);
-    hp=100; ammo=12; level=1; aimX=92; aimY=107;
+    hp=100; ammo=6; level=1; aimX=68; aimY=75;
     score=gun=guard=streak=timeStep=road=shot=hurt=refill=power=0;
     spawn=48; drop=100; boss=750;
-    add(DRONE,102,83); add(WALKER,160,139); add(BARREL,124,145); add(WAVE,77,174);
+    add(SCOUT,102,83); add(WALKER,160,139); add(BARREL,124,145); add(WAVE,77,174);
 }
 void startGame(int record){ best=record; reset(); state=TITLE; }
 int gameState(void){return state;}
@@ -52,7 +52,7 @@ static void take(Unit *u){
     switch(u->kind){
         case MED: hp=hp>65?100:hp+35;break;
         case SHIELD: guard=200;break;
-        case AMMO: ammo=gun?18:12;refill=0;break;
+        case AMMO: ammo=gun?18:6;refill=0;break;
         default:gun=u->kind==WAVE?1:2; ammo=10;refill=0;
     }
     u->hp=0;
@@ -88,10 +88,10 @@ void tickGame(void){
     if(shot)shot--;
     if(hurt)hurt--;
     if(guard)guard--;
-    if(refill&&!--refill)ammo=12;
+    if(refill&&!--refill)ammo=6;
     if(!--spawn){
         int k=rand()%((timeStep<220)?2:3);
-        add(k,199,k==DRONE?65+rand()%44:138);
+        add(k,199,k==SCOUT?83:138);
         spawn=level>=7?21:48-4*level;
     }
     if(!--drop){
@@ -99,15 +99,15 @@ void tickGame(void){
         add(items[(timeStep/100-1)%6],198,174);drop=100;
     }
     if(timeStep%135==55)add(BARREL,199,147);
-    if(!--boss){add(BOSS,210,86);boss=750;}
+    if(!--boss){add(BOSS,210,70);boss=750;}
     for(int i=0;i<40;i++){
         Unit *u=units+i;
         if(u->flash)u->flash--;
         if(!u->hp)continue;
         u->age++;
-        if(u->kind==DRONE)u->y+=0.7f*cosf(u->age*0.12f);
+        if(u->kind==SCOUT)u->y=83-(u->age/5)%2;
         u->x-=u->kind==BOSS?(u->age<45?1.7f:0.48f):
-              u->kind>=BARREL?1.3f:(u->kind==DRONE?1.65f:1.13f)+fminf(level*.09f,.7f);
+              u->kind>=BARREL?1.3f:(u->kind==SCOUT?1.65f:1.13f)+fminf(level*.09f,.7f);
         if(u->x<=25){
             if(u->kind>BARREL)take(u);
             else if(u->kind<BARREL&&!guard){
@@ -119,10 +119,10 @@ void tickGame(void){
         }
     }
 }
-#define ink 0x100e28
-#define ice 0x56ffed
+#define ink 0x301922
+#define ice 0x63dfbc
 #define sun 0xffce52
-#define red 0xff415d
+#define red 0xe32d20
 #define white 0xfff9df
 static void box(int x,int y,int w,int h,unsigned c){
     int end=x+w<184?x+w:184,bot=y+h<224?y+h:224;
@@ -153,31 +153,76 @@ static void label(int x,int y,const char *s,int scale,int c){
 static void center(int y,const char *s,int scale,int c){
     label(92-(int)strlen(s)*2*scale+scale/2,y,s,scale,c);
 }
-static void city(void){
+static void town(void){
     box(0,0,184,224,ink);
-    for(int y=30;y<148;y++)
-        box(0,y,184,1,0x211748+0x10000*(y-30)+0x100*(y/5));
-    for(int i=0;i<36;i++)box((i*73+184-road/12%184)%184,37+i*29%66,1+i%2,1,0xf5a7cb);
-    for(int j=-31;j<=31;j++){
-        int w=sqrtf(961-j*j);
-        if(j<0||j%5)box(121-w,85+j,w*2,1,0xffcb58-j*0x300);
+    for(int y=36;y<113;y++)box(0,y,184,1,0xfa7550+(y-36)*0x101);
+    for(int j=-22;j<=22;j++){
+        int w=sqrtf(484-j*j);
+        box(137-w,62+j,w*2,1,0xffe399);
     }
-    for(int l=0;l<2;l++){
-        int offset=road/(l?3:7);
-        for(int i=0;i<13;i++){
-            int id=i+offset/18,x=i*18-offset%18,y=78+((id*71+23*l)%44)+l*20;
-            int c=l?0x201836:0x523067;
-            box(x,y,17,157-y,c);box(x+4,y-5,9,6,c);box(x+6,y-12,1,9,c);
-            box(x+6,y-13,1,2,red);
-            for(int j=y+4;j<149;j+=7)for(int a=2;a<16;a+=5)
-                if((j+id+a)%3)box(x+a,j,3,3,l?0x5c3768:0xe67894);
+    for(int i=0;i<5;i++){
+        int x=i*63-road/8%63;
+        box(x,60,21,39,0xbd5340);box(x+3,55,17,11,0xbd5340);
+        box(x+5,57,3,18,0xe47548);box(x+26,70,8,26,0xbd5340);
+        for(int j=0;j<20;j++)box(x-j,73+j,34+2*j,1,0xab4435);
+        box(x+34,48,21,2,0xffcc89);box(x+41,46,9,2,0xffcc89);
+    }
+    box(0,95,184,62,0x84442f);
+    int d=road/2;
+    const char *signs[]={"SALOON","BANK","HOTEL","SHERIFF"};
+    for(int i=0;i<5;i++){
+        int id=i+d/68,x=i*68-d%68;
+        int wood=id%2?0xa35531:0xc57942;
+        box(x,95,66,60,wood);
+        for(int j=0;j<65;j+=6)box(x+j,96,1,55,0x82412d);
+        box(x,95,68,4,ink);box(x,95,68,1,sun);
+        box(x+4,100,59,15,0x572c26);
+        const char *name=signs[id%4];
+        label(x+34-4*(int)strlen(name),102,name,2,0xffdb94);
+        box(x,116,66,4,0x562922);box(x+21,120,23,32,0x442128);
+        for(int a=0;a<2;a++){
+            box(x+5+a*44,123,12,16,0x522727);
+            box(x+7+a*44,125,8,10,0xf2a652);
+            box(x+10+a*44,125,2,11,0x702e21);
+            box(x+22+a*11,126,10,14,wood);
+            box(x+1+a*62,119,3,33,0x603228);
+        }
+        if(id%2){
+            int t=x-6;
+            box(t,121,5,31,0x386340);box(t-6,130,4,9,0x386340);
+            box(t-6,136,9,4,0x386340);box(t+4,131,8,4,0x386340);
+            box(t+9,125,3,9,0x386340);box(t+1,122,1,27,0x9ca653);
         }
     }
-    box(0,152,184,40,0x35284e);box(0,152,184,2,0xfca26b);
-    for(int i=-1;i<9;i++){
-        int x=i*27-road%27;
-        box(x,160,14,2,0x885078);box(x,185,23,3,0x17142e);
-        box(x,188,12,2,0x984b74);
+    box(0,152,184,40,0xe49b55);box(0,152,184,3,0x87432d);
+    for(int i=0;i<10;i++){
+        int x=i*23-road%23;
+        box(x,160+i%3,10,2,0xc17b42);box(x+6,183,6,2,0xffc875);
+        box(x-3,188,12,2,0xca7844);
+    }
+}
+static void cowboy(int x,int y,int b,int hero,int coat,int step){
+    int hat=hero?0xffdf8b:ink;
+    int leg=step?2:0;
+    box(x-10*b,y+12*b,20*b,2*b,0x743c2e);
+    for(int a=-1;a<=1;a+=2){
+        int l=x+(4+leg)*a*b;
+        box(l-2*b,y+5*b,4*b,6*b,0x293443);
+        box(l-3*b,y+10*b,7*b,3*b,ink);
+    }
+    box(x-8*b,y-3*b,16*b,10*b,ink);
+    box(x-7*b,y-2*b,14*b,7*b,coat);
+    box(x-2*b,y+5*b,4*b,2*b,sun);
+    box(x-7*b,y-10*b,14*b,9*b,ink);
+    box(x-6*b,y-8*b,12*b,5*b,0xffba70);
+    box(x-4*b,y-8*b,2*b,3*b,ink);box(x+2*b,y-8*b,2*b,3*b,ink);
+    box(x-7*b,y-4*b,14*b,4*b,red);box(x-3*b,y,6*b,2*b,red);
+    box(x-7*b,y-16*b,14*b,7*b,hat);box(x-7*b,y-13*b,14*b,2*b,0xa54426);
+    box(x-11*b,y-11*b,22*b,3*b,hat);
+    if(hero){
+        box(x-16,y-3,10,3,red);box(x-5,y+1,3,3,sun);
+        box(x+6,y,10,4,0xffbd76);box(x+11,y-3,9,4,ink);
+        box(x+12,y-3,8,1,white);
     }
 }
 static void sprite(Unit u){
@@ -187,7 +232,7 @@ static void sprite(Unit u){
         return;
     }
     if(k>BARREL){
-        c=k==MED?red:k==AMMO?sun:k==NOVA?0xff86ff:ice;
+        c=k==MED?red:k==AMMO?sun:k==NOVA?0xff8850:ice;
         box(x-12,y-11,24,22,c);box(x-10,y-9,20,18,ink);
         if(k==AMMO)for(int i=-1;i<=1;i++)box(x+i*5-1,y-5,3,11,c);
         else if(k==MED||k==SHIELD)label(x-4,y-7,k==MED?"+":"S",3,c);
@@ -201,39 +246,20 @@ static void sprite(Unit u){
         label(x-3,y-5,"X",2,sun);
     }else{
         int b=k==BOSS?2:1;
-        if(k==DRONE||k==BOSS){
-            int d=(timeStep/3%2)*3;
-            for(int a=-1;a<=1;a+=2){
-                box(x+a*12*b-2*b,y-6*b+d,5*b,11*b,c);
-                box(x+a*12*b-1,y+6*b+d,3,5,sun);
-            }
-        }else for(int a=-1;a<=1;a+=2){
-            box(x+a*6-3,y+5,7,9,ink);
-            box(x+a*6-4,y+11+(u.age/5%2)*a,8,4,c);
-        }
-        box(x-11*b,y-8*b,22*b,17*b,ink);
-        box(x-8*b,y-10*b,16*b,6*b,c);
-        box(x-9*b,y-6*b,18*b,4*b,c);
-        box(x-7*b,y,10*b,3*b,sun);box(x-6*b,y,4*b,3*b,white);
-        box(x-6*b,y+6*b,13*b,3*b,c);
-        for(int i=0;i<u.hp;i++)box(x-2*u.hp+i*4,y-14*b,3,2,white);
+        cowboy(x,y,b,0,u.flash?white:k==TANK?sun:k==BOSS?0x982533:0x643445,u.age/5%2);
+        for(int i=0;i<u.hp;i++)box(x-2*u.hp+i*4,y-19*b,3,2,white);
     }
 }
 const uint32_t *frameGame(void){
-    city();
+    town();
     for(int i=0;i<40;i++)sprite(units[i]);
     int y=138-timeStep/4%2;
-    box(1,y-1,18,4,ice);box(7,y-5,13,4,ice);
-    box(13,y-12,17,21,ink);box(15,y-14,13,6,ice);
-    box(20,y-7,10,4,white);box(15,y,11,7,0x428cff);
-    box(23,y,16,5,ice);box(31,y-2,9,4,white);
-    int f=timeStep/4%2*4;
-    box(12+f,y+8,6,8,ice);box(25-f,y+8,6,8,ice);
+    cowboy(21,y,1,1,0x248683,timeStep/4%2);
     if(guard)ring(21,y,20,ice);
     if(shot){
         for(int i=0;i<50;i++)box(39+(aimX-39)*i/50,y+(aimY-y)*i/50,2,2,sun);
-        if(power==2)ring(aimX,aimY,43,0xff86ff);
-        if(power==1)box(0,aimY,184,3,ice);
+        if(power==2)ring(aimX,aimY,43,0xff8850);
+        if(power==1)box(0,aimY,184,2,white);
     }
     ring(aimX,aimY,10,shot?sun:white);
     box(aimX-14,aimY,8,1,white);box(aimX+7,aimY,8,1,white);
@@ -243,14 +269,14 @@ const uint32_t *frameGame(void){
     box(16,23,4,10,ice);box(23,23,4,10,ice);
     snprintf(s,sizeof s,"%06d",score%1000000);label(38,23,s,2,white);
     snprintf(s,sizeof s,"X%d",streak);label(91,23,s,2,sun);
-    box(20,196,51,7,0x583252);box(20,196,hp/2+1,7,hp>30?ice:red);
+    box(20,196,51,7,0x793d30);box(20,196,hp/2+1,7,hp>30?ice:red);
     snprintf(s,sizeof s,"%s %02d",refill?"LOAD":names[gun],ammo);
-    label(84,195,s,2,gun==2?0xff86ff:sun);
+    label(84,195,s,2,gun==2?0xff8850:sun);
     snprintf(s,sizeof s,"HP %d   LV %d",hp,level);center(210,s,1,white);
     if(hurt){box(0,38,4,153,red);box(180,38,4,153,red);}
     if(state!=PLAY){
-        box(13,57,158,92,ink);box(13,57,158,2,ice);box(13,147,158,2,red);
-        center(69,state==TITLE?"NEON RUN":state==PAUSE?"PAUSE":"GAME OVER",4,ice);
+        box(13,57,158,92,ink);box(13,57,158,2,sun);box(13,147,158,2,red);
+        center(69,state==TITLE?"WILD WEST":state==PAUSE?"PAUSE":"GAME OVER",4,sun);
         snprintf(s,sizeof s,"BEST %d",best);center(99,s,2,white);
         center(123,state==PAUSE?"TAP TO RESUME":"TAP TO PLAY",2,sun);
     }

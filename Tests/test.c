@@ -12,7 +12,7 @@ int main(void){
     for(int i=0;i<9;i++)tapGame(170,50);
     assert(refill==22);
     for(int i=0;i<22;i++)tickGame();
-    assert(ammo==12 && !gun);
+    assert(ammo==6 && !gun);
     for(int i=0;i<2000;i++)tickGame();
     assert(state==LOST);
     for(int i=0;i<10000;i++){

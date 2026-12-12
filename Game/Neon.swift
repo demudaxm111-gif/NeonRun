@@ -59,7 +59,7 @@ struct Arcade: View {
         .onReceive(clock) { _ in
             if phase == .active && gameState() == 1 { tickGame(); render() }
         }
-        .onChange(of: phase) { value in
+        .onChange(of: phase) { _, value in
             if value != .active { pressed = false; pauseGame(); render() }
         }
     }
